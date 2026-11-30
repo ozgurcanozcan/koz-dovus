@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#120d12">
+<title>KOZ Dövüş</title>
+<style>
+  :root { --kirmizi:#e2404b; --sari:#ffc94a; --zemin:#120d12; --yazi:#fff; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
+  html,body { margin:0; height:100%; overflow:hidden; background:var(--zemin); color:var(--yazi);
+              font-family:"Bahnschrift","Segoe UI",system-ui,sans-serif; touch-action:none; }
+  canvas#sahne { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  .ekran { position:fixed; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center;
+           gap:14px; background:rgba(18,13,18,.82); z-index:10; padding:16px; text-align:center; }
+  .ekran.acik { display:flex; }
+  h1 { font-size:clamp(48px,12vw,110px); margin:0; letter-spacing:.06em; line-height:1; }
+  h1 small { display:block; font-size:.28em; color:var(--sari); letter-spacing:.3em; margin-top:6px; }
+  button.b { font:inherit; font-size:20px; padding:12px 26px; min-width:240px; border-radius:12px; border:2px solid #fff3;
+             background:#2a1f2a; color:#fff; cursor:pointer; }
+  button.b:active { transform:scale(.97); background:#3a2a3a; }
+  button.b.ana { background:var(--kirmizi); border-color:var(--kirmizi); }
+  input.kod { font:inherit; font-size:34px; width:180px; text-align:center; letter-spacing:.3em; padding:8px;
+              border-radius:12px; border:2px solid #fff4; background:#000a; color:#fff; }
+  .kodbuyuk { font-size:64px; letter-spacing:.25em; color:var(--sari); }
+  .not { opacity:.75; font-size:15px; max-width:440px; }
+  @media (max-height: 520px) {
+    .ekran { gap:8px; }
+    h1 { font-size:54px; } h1 small { font-size:15px; margin-top:2px; }
+    button.b { font-size:16px; padding:8px 18px; min-width:210px; }
+    .not { font-size:11px; max-width:560px; }
+    .kodbuyuk { font-size:44px; }
+  }
+  #e-ana { overflow-y:auto; justify-content:safe center; }
+  #e-sec { justify-content:flex-start; overflow-y:auto; padding-top:max(14px, env(safe-area-inset-top)); }
+  .secim { display:grid; grid-template-columns:repeat(5, minmax(0, 120px)); gap:10px; justify-content:center; }
+  .kart { padding:6px; border-radius:12px; border:3px solid #fff2; background:#1d151d; cursor:pointer; }
+  .kart img { width:100%; height:clamp(56px, 16vh, 110px); object-fit:cover; object-position:center 22%; border-radius:8px; }
+  .kart b { display:block; font-size:16px; margin-top:3px; }
+  .kart span { font-size:11px; opacity:.7; display:block; line-height:1.2; }
+  .kart.sec { border-color:var(--sari); background:#2b2010; }
+  .kart.rakip { outline:3px dashed var(--kirmizi); outline-offset:3px; }
+  /* HUD */
+  #hud { position:fixed; left:0; right:0; top:0; display:none; padding:max(8px,env(safe-area-inset-top)) 14px 0; z-index:5;
+         pointer-events:none; }
+  #hud.acik { display:block; }
+  .ust { display:grid; grid-template-columns:1fr auto 1fr; gap:10px; align-items:start; }
+  .oy { display:flex; flex-direction:column; gap:4px; }
+  .oy.sag { align-items:flex-end; }
+  .ad { font-size:16px; font-weight:700; letter-spacing:.06em; text-shadow:0 2px 4px #000; }
+  .bar { width:100%; height:16px; background:#0009; border:2px solid #fff8; border-radius:8px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:linear-gradient(90deg,#ffd24a,#ff7a3a); transition:width .12s; }
+  .oy.sag .bar i { margin-left:auto; }
+  .enerji { width:60%; height:7px; background:#0009; border-radius:4px; overflow:hidden; }
+  .enerji i { display:block; height:100%; background:#4ad3ff; }
+  .enerji.dolu i { background:#7dffb2; box-shadow:0 0 8px #7dffb2; }
+  .oy.sag .enerji i { margin-left:auto; }
+  .yildiz { font-size:14px; color:var(--sari); min-height:16px; }
+  #sure { font-size:34px; font-weight:800; text-shadow:0 2px 6px #000; min-width:56px; text-align:center; }
+  #duyuru { position:fixed; left:0; right:0; top:34%; text-align:center; font-size:clamp(36px,9vw,84px); font-weight:900;
+            color:var(--sari); text-shadow:0 4px 0 #000, 0 0 20px #000; z-index:6; pointer-events:none; letter-spacing:.04em; }
+  #durumag { position:fixed; right:12px; bottom:6px; font-size:12px; opacity:.6; z-index:6; pointer-events:none; }
+  /* dokunmatik */
+  #tuslar { position:fixed; inset:0; z-index:7; display:none; pointer-events:none; }
+  #tuslar.acik { display:block; }
+  .t { position:absolute; pointer-events:auto; display:flex; align-items:center; justify-content:center; border-radius:50%;
+       background:#ffffff22; border:2px solid #ffffff55; font-weight:800; font-size:18px; color:#fff; touch-action:none; }
+  .t.bas { background:#ffffff55; transform:scale(.94); }
+  #y-sol, #y-sag, #y-zip, #y-com { width:64px; height:64px; }
+  #y-sol { left:14px; bottom:62px; } #y-sag { left:122px; bottom:62px; }
+  #y-zip { left:68px; bottom:122px; } #y-com { left:68px; bottom:4px; }
+  #t-tut { right:180px; bottom:64px; width:56px; height:56px; font-size:13px; background:#c06aff55; }
+  .kombo { position:fixed; top:22%; font-size:clamp(22px,5vw,40px); font-weight:900; color:#fff; z-index:6; pointer-events:none;
+           text-shadow:0 3px 0 #e2404b, 0 0 14px #000; opacity:0; transform:scale(.6); transition:opacity .12s, transform .12s; }
+  .kombo.acik { opacity:1; transform:scale(1); }
+  .kombo.sol { left:16px; } .kombo.sag { right:16px; }
+  #karart { position:fixed; inset:0; z-index:4; pointer-events:none; opacity:0; transition:opacity .5s;
+            background:radial-gradient(ellipse at center, rgba(0,0,0,0) 30%, rgba(40,0,0,.75) 100%); }
+  #karart.acik { opacity:1; }
+  .ekg { position:fixed; left:50%; bottom:5%; transform:translateX(-50%); width:min(60vw,520px); height:auto; z-index:6;
+         pointer-events:none; background:#000a; border:2px solid #42ff8a55; border-radius:8px; }
+  #duyuru.fatal { color:#ff3b3b; text-shadow:0 4px 0 #000, 0 0 30px #ff0000; animation:nabiz .5s infinite alternate; }
+  @keyframes nabiz { from { transform:scale(1); } to { transform:scale(1.08); } }
+  #t-ozl.bitir { background:#ff2b2bcc; box-shadow:0 0 22px #ff2b2b; animation:nabiz .35s infinite alternate; }
+  #t-ozl.bitir::after { content:"BİTİR"; position:absolute; top:-18px; font-size:12px; color:#ff6b6b; }
+  #t-yum, #t-tek, #t-blk, #t-ozl { width:66px; height:66px; font-size:14px; }
+  #t-yum { right:100px; bottom:24px; background:#e2404b55; }
+  #t-tek { right:20px; bottom:64px; background:#ff9a3a55; }
+  #t-blk { right:100px; bottom:104px; background:#4a8aff55; }
+  #t-ozl { right:20px; bottom:150px; background:#7dffb255; }
+  #t-ozl.hazir { box-shadow:0 0 16px #7dffb2; background:#7dffb299; }
+  /* VS giriş ekranı */
+  #e-vs { position:fixed; inset:0; z-index:15; display:none; overflow:hidden; background:#0b070b; }
+  #e-vs.acik { display:block; }
+  .vs-taraf { position:absolute; top:0; bottom:0; width:58%; overflow:hidden; }
+  .vs-taraf img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 20%; }
+  .vs-taraf.sol { left:0; clip-path:polygon(0 0, 100% 0, 78% 100%, 0 100%); }
+  .vs-taraf.sag { right:0; clip-path:polygon(22% 0, 100% 0, 100% 100%, 0 100%); }
+  .vs-taraf.sag img { transform:scaleX(-1); }      /* iki karakter birbirine baksın */
+  #e-vs.acik .vs-taraf.sol { animation:vsSol .55s cubic-bezier(.2,.9,.3,1.2) both; }
+  #e-vs.acik .vs-taraf.sag { animation:vsSag .55s cubic-bezier(.2,.9,.3,1.2) .12s both; }
+  @keyframes vsSol { from { transform:translateX(-105%); } to { transform:translateX(0); } }
+  @keyframes vsSag { from { transform:translateX(105%); } to { transform:translateX(0); } }
+  .vs-ad { position:absolute; bottom:8%; font-size:clamp(28px,7vw,64px); font-weight:900; color:#fff; letter-spacing:.04em;
+           text-shadow:0 4px 0 #000, 0 0 18px #000; }
+  .vs-taraf.sol .vs-ad { left:5%; } .vs-taraf.sag .vs-ad { right:5%; }
+  .vs-yazi { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) scale(0); font-size:clamp(70px,16vw,150px);
+             font-weight:900; color:#ffd24a; text-shadow:0 6px 0 #e2404b, 0 0 30px #000; z-index:2; font-style:italic; }
+  #e-vs.acik .vs-yazi { animation:vsYazi .45s cubic-bezier(.2,1.6,.4,1) .55s both, vsTitre .08s linear 1s 6; }
+  @keyframes vsYazi { from { transform:translate(-50%,-50%) scale(3); opacity:0; } to { transform:translate(-50%,-50%) scale(1); opacity:1; } }
+  @keyframes vsTitre { 50% { transform:translate(-48%,-52%) scale(1.04); } }
+  .vs-alt { position:absolute; left:0; right:0; top:6%; text-align:center; color:#fff9; font-size:14px; letter-spacing:.35em; z-index:2; }
+  #e-vs.cikis { animation:vsCikis .35s ease-in forwards; }
+  @keyframes vsCikis { to { opacity:0; transform:scale(1.15); } }
+  #dondur { position:fixed; inset:0; display:none; z-index:20; background:var(--zemin); align-items:center; justify-content:center;
+            text-align:center; font-size:22px; padding:30px; }
+  @media (orientation: portrait) and (max-width: 820px) { body.oyunda #dondur { display:flex; } }
+</style>
+</head>
+<body>
+<canvas id="sahne"></canvas>
+
+<div id="hud">
+  <div class="ust">
+    <div class="oy"><div class="ad" id="ad0">—</div><div class="bar"><i id="can0" style="width:100%"></i></div>
+      <div class="enerji" id="en0w"><i id="en0" style="width:0%"></i></div><div class="yildiz" id="yz0"></div></div>
+    <div id="sure">60</div>
+    <div class="oy sag"><div class="ad" id="ad1">—</div><div class="bar"><i id="can1" style="width:100%"></i></div>
+      <div class="enerji" id="en1w"><i id="en1" style="width:0%"></i></div><div class="yildiz" id="yz1"></div></div>
+  </div>
+</div>
+<div id="duyuru"></div>
+<div id="kombo" class="kombo"></div>
+<div id="karart"></div>
+<div id="durumag"></div>
+
+<div id="tuslar">
+  <div class="t" id="y-sol" data-t="SOL">◀</div><div class="t" id="y-sag" data-t="SAG">▶</div>
+  <div class="t" id="y-zip" data-t="YUKARI">▲</div><div class="t" id="y-com" data-t="ASAGI">▼</div>
+  <div class="t" id="t-tut" data-t="FIRLAT">TUT</div>
+  <div class="t" id="t-yum" data-t="YUMRUK">YUMRUK</div><div class="t" id="t-tek" data-t="TEKME">TEKME</div>
+  <div class="t" id="t-blk" data-t="BLOK">BLOK</div><div class="t" id="t-ozl" data-t="OZEL">ÖZEL</div>
+</div>
+
+<div class="ekran acik" id="e-ana">
+  <h1>KOZ<small>DÖVÜŞ</small></h1>
+  <button class="b ana" id="b-cpu">Bilgisayara karşı</button>
+  <button class="b" id="b-kur">Oda kur (2 telefon)</button>
+  <button class="b" id="b-katil">Odaya katıl</button>
+  <div class="not" id="yukleniyor">Karakterler yükleniyor…</div>
+</div>
+
+<div class="ekran" id="e-kur">
+  <div>Arkadaşına bu kodu söyle:</div>
+  <div class="kodbuyuk" id="kod">····</div>
+  <div class="not" id="kur-durum">Bağlantı bekleniyor…</div>
+  <button class="b" data-geri>Vazgeç</button>
+</div>
+
+<div class="ekran" id="e-katil">
+  <div>Oda kodunu yaz:</div>
+  <input class="kod" id="kod-gir" inputmode="numeric" maxlength="4" autocomplete="off">
+  <button class="b ana" id="b-baglan">Bağlan</button>
+  <div class="not" id="katil-durum"></div>
+  <button class="b" data-geri>Vazgeç</button>
+</div>
+
+<div class="ekran" id="e-sec">
+  <div style="font-size:26px;font-weight:800">Karakterini seç</div>
+  <div class="secim" id="secim"></div>
+  <div class="not" id="sec-durum"></div>
+</div>
+
+<div class="ekran" id="e-son">
+  <h1 id="son-yazi" style="font-size:clamp(36px,9vw,80px)">—</h1>
+  <button class="b ana" id="b-tekrar">Tekrar</button>
+  <button class="b" data-geri>Ana menü</button>
+</div>
+
+<div id="e-vs">
+  <div class="vs-taraf sol"><img id="vs-img0" alt=""><div class="vs-ad" id="vs-ad0"></div></div>
+  <div class="vs-taraf sag"><img id="vs-img1" alt=""><div class="vs-ad" id="vs-ad1"></div></div>
+  <div class="vs-yazi">VS</div>
+  <div class="vs-alt" id="vs-alt">LAMB · KOZYATAĞI</div>
+</div>
+
+<div id="dondur">Telefonu yan çevir 📱↻</div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="oyun.js"></script>
+</body>
+</html>
