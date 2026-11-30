@@ -446,6 +446,7 @@ $("b-kur").onclick = () => {
   ag = agKur(); $("kod").textContent = ag.odaKur(); $("kur-durum").textContent = "Bağlantı bekleniyor…"; ekran("e-kur");
 };
 $("b-katil").onclick = () => { ekran("e-katil"); $("kod-gir").value = ""; $("katil-durum").textContent = ""; };
+$("kod-gir").onkeydown = (e) => { if (e.key === "Enter") $("b-baglan").click(); };
 $("b-baglan").onclick = () => {
   const kod = $("kod-gir").value.trim();
   if (!/^\d{4}$/.test(kod)) { $("katil-durum").textContent = "4 haneli kodu yaz."; return; }
