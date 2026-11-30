@@ -16,7 +16,13 @@
   :root { --kirmizi:#e2404b; --sari:#ffc94a; --zemin:#120d12; --yazi:#fff; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
   html,body { margin:0; height:100%; overflow:hidden; background:var(--zemin); color:var(--yazi);
-              font-family:"Bahnschrift","Segoe UI",system-ui,sans-serif; touch-action:none; }
+              font-family:"Bahnschrift","Segoe UI",system-ui,sans-serif; touch-action:none;
+              -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-text-size-adjust:100%;
+              overscroll-behavior:none; -webkit-tap-highlight-color:transparent; }
+  input { -webkit-user-select:text; user-select:text; }
+  button, .kart, input { touch-action:manipulation; }
+  #e-sec { touch-action:pan-y; }
+  #ios-ipucu { display:none; font-size:13px; color:var(--sari); max-width:420px; }
   canvas#sahne { position:fixed; inset:0; width:100%; height:100%; display:block; }
   .ekran { position:fixed; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center;
            gap:14px; background:rgba(18,13,18,.82); z-index:10; padding:16px; text-align:center; }
@@ -155,6 +161,7 @@
   <button class="b" id="b-kur">Oda kur (2 telefon)</button>
   <button class="b" id="b-katil">Odaya katıl</button>
   <div class="not" id="yukleniyor">Karakterler yükleniyor…</div>
+  <div id="ios-ipucu">Tam ekran için Safari'de Paylaş → <b>Ana Ekrana Ekle</b> deyip oyunu ana ekrandaki ikondan aç.</div>
 </div>
 
 <div class="ekran" id="e-kur">

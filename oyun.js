@@ -36,10 +36,25 @@ const zemin = new THREE.Mesh(new THREE.PlaneGeometry(30, 10), new THREE.MeshStan
 zemin.rotation.x = -Math.PI / 2; zemin.position.z = -1; sahne.add(zemin);
 
 function boyutla() {
-  const w = innerWidth, h = innerHeight;
+  // innerWidth iPhone'da yakınlaştırınca değişiyor; sayfa düzeninin gerçek boyutunu kullan
+  const w = document.documentElement.clientWidth || innerWidth, h = document.documentElement.clientHeight || innerHeight;
   ciz.setSize(w, h, false); kamera.aspect = w / h; kamera.updateProjectionMatrix();
 }
 addEventListener("resize", boyutla); boyutla();
+
+// iOS Safari user-scalable=no'yu yok sayıyor: hızlı dokunmalarda çift dokunma / kıstırma yakınlaştırması oyunu büyütüyordu
+{
+  const menuOgesi = (e) => e.target.closest && e.target.closest("input, button.b, .kart, a");
+  const kaydirma = (e) => e.target.closest && e.target.closest("#e-sec");
+  const engel = { passive: false };
+  document.addEventListener("touchstart", (e) => { if (e.touches.length > 1 || !menuOgesi(e)) e.preventDefault(); }, engel);
+  document.addEventListener("touchmove", (e) => { if (e.touches.length > 1 || !kaydirma(e)) e.preventDefault(); }, engel);
+  document.addEventListener("touchend", (e) => { if (!menuOgesi(e)) e.preventDefault(); }, engel);
+  for (const ad of ["gesturestart", "gesturechange", "gestureend", "dblclick"]) document.addEventListener(ad, (e) => e.preventDefault(), engel);
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const anaEkrandan = navigator.standalone || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
+  if (ios && !anaEkrandan) document.getElementById("ios-ipucu").style.display = "block";
+}
 
 // ------------------------------------------------------------------ karakter modelleri + hareket klipleri
 const KAYNAK = {};
