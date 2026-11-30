@@ -29,3 +29,8 @@
 !/kaynak/yagmur_portre.jpg
 !/kaynak/cagatay_portre.jpg
 !/.nojekyll
+!/manifest.webmanifest
+!/sw.js
+!/ikon-192.png
+!/ikon-512.png
+!/apple-touch-icon.png
