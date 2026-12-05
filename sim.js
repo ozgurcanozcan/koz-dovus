@@ -133,6 +133,14 @@ function ozelIlerle(o, i) {
       hasarVer(o, f, r, { hasar: ozel.hasar, sers: 40, it: 14, yere: true, donma: 8, alt: true });
     }
   }
+  if (ozel.tur === "tokat" && f.kare === ozel.cikis && !f.vurdu) {   // yakın mesafe, tek ve ağır tokat
+    const ara = (r.x - f.x) * f.yon;
+    if (ara > 0 && ara <= ozel.menzil && r.y < 60 && r.durum !== "nakavt" && !r.dokunulmaz) {
+      f.vurdu = true;
+      hasarVer(o, f, r, { hasar: ozel.hasar, sers: 50, it: 70, havaya: true, donma: 16 });
+      o.olaylar.push({ tur: "tokat", i: o.d.indexOf(r), x: r.x, y: r.y + 140 });
+    } else o.olaylar.push({ tur: "bos" });
+  }
   if (f.kare >= ozel.sure) durumaGec(f, "dur");
 }
 
@@ -361,7 +369,8 @@ export function yapayZeka(o, i, rastgele, zorluk = 2) {
   if (r.durum === "ozel" && rastgele() < tepki) return TUS.YUKARI;
   // kombo devamı
   if (SALDIRI.has(f.durum) && f.vurdu && rastgele() < 0.3 + zorluk * 0.2) return rastgele() < 0.5 ? TUS.YUMRUK : TUS.TEKME;
-  if (f.enerji >= 50 && rastgele() < 0.01 * zorluk) return TUS.OZEL;
+  const yakinOzel = KARAKTER[f.kim].ozel.tur !== "tokat" || ara < KARAKTER[f.kim].ozel.menzil - 10;
+  if (f.enerji >= 50 && yakinOzel && rastgele() < 0.01 * zorluk) return TUS.OZEL;
   // rakip yerde/sersemse saldır
   if (["darbe", "yere"].includes(r.durum) && ara < 140) return rastgele() < 0.5 ? TUS.YUMRUK : TUS.TEKME;
   if (ara > 120) return rastgele() < 0.92 ? ileri : (TUS.YUKARI | ileri);

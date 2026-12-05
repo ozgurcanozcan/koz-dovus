@@ -56,6 +56,12 @@ export const KARAKTER = {
     ozel: { ad: "Yanlış Sipariş", tur: "mermi", yazi: "SİPARİŞ", cikis: 12, sure: 32, hiz: 11, hasar: 65, yavaslat: 90,
             aciklama: "Siparişi yanlış getirir; rakip şaşırır, yavaşlar." },
   },
+  ozan: {
+    ad: "OZAN", model: "modeller/ozan.glb", renk: "#1b1b1f",
+    stat: { hiz: 5, guc: 110, can: 1050, agirlik: 115 },
+    ozel: { ad: "Kürt Tokadı", tur: "tokat", cikis: 18, sure: 42, menzil: 125, hasar: 140,
+            aciklama: "Yakına tek, ağır tokat: değerse rakip ekranın öbür ucuna savrulur." },
+  },
   cagatay: {
     ad: "ÇAĞATAY", model: "modeller/cagatay.glb", renk: "#d9333f", sesId: "cagatay",
     stat: { hiz: 5, guc: 100, can: 1050, agirlik: 105 },

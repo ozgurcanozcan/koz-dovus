@@ -208,7 +208,7 @@ class Gorsel {
     // bitiriş sahnesi ek dönüşümleri
     const e = this.ek;
     if (e) {
-      this.kok.position.x += e.x || 0; this.kok.position.y += e.y || 0;
+      this.kok.position.x += e.x || 0; this.kok.position.y += e.y || 0; this.kok.position.z += e.z || 0;
       this.kok.rotation.z = e.rz || 0;
       this.kok.rotation.y += e.ry || 0;
       const sx = e.sx ?? 1, sy = e.sy ?? sx; this.kok.scale.set(sx, sy, sx);
@@ -299,6 +299,39 @@ function halka(x, renk) {
   m.rotation.x = -Math.PI / 2; m.position.set((x - 500) / 100, .05, 0); sahne.add(m);
   efektler.push({ m, omur: .6, tur: "halka" });
 }
+// Ozan'ın tokadı: kırmızı el izi + "ŞAAK!" (oyun içi özel ve bitiriş ortak)
+function elIziDoku() {
+  if (DOKU.__el) return DOKU.__el;
+  const c = document.createElement("canvas"); c.width = 256; c.height = 256;
+  const g = c.getContext("2d"); g.fillStyle = "#e0262f"; g.globalAlpha = .9;
+  g.beginPath(); g.ellipse(128, 168, 62, 68, 0, 0, Math.PI * 2); g.fill();            // avuç
+  const parmak = [[-58, -40, -.5, 70], [-28, -88, -.15, 92], [6, -98, 0, 100], [40, -88, .15, 92], [66, -50, .45, 74]];
+  for (const [dx, dy, a, boy] of parmak) {
+    g.save(); g.translate(128 + dx, 150 + dy); g.rotate(a);
+    g.beginPath(); g.roundRect(-14, -boy / 2, 28, boy, 14); g.fill(); g.restore();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return (DOKU.__el = t);
+}
+function saakDoku() {
+  if (DOKU.__saak) return DOKU.__saak;
+  const c = document.createElement("canvas"); c.width = 512; c.height = 200;
+  const g = c.getContext("2d"); g.font = "900 150px Bahnschrift, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.lineWidth = 22; g.strokeStyle = "#120d12"; g.strokeText("ŞAAK!", 256, 104);
+  g.fillStyle = "#ffc94a"; g.fillText("ŞAAK!", 256, 104);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return (DOKU.__saak = t);
+}
+function tokatEfekti(x, y, buyuk) {
+  const wx = (x - 500) / 100, wy = y / 100;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: saakDoku(), transparent: true, depthWrite: false }));
+  s.position.set(wx, wy + .45, .9); s.scale.set(buyuk ? 1.9 : 1.3, buyuk ? .74 : .5, 1); s.material.rotation = .12; sahne.add(s);
+  efektler.push({ m: s, omur: buyuk ? 1.1 : .7, maks: buyuk ? 1.1 : .7, s0: s.scale.clone(), tur: "saak" });
+  const el = new THREE.Sprite(new THREE.SpriteMaterial({ map: elIziDoku(), transparent: true, depthWrite: false }));
+  el.position.set(wx, wy - .1, .85); el.scale.set(.5, .5, 1); sahne.add(el);
+  efektler.push({ m: el, omur: buyuk ? 1.1 : .7, maks: buyuk ? 1.1 : .7, s0: el.scale.clone(), tur: "saak" });
+  halka(x, 0xffffff); kivilcim(x, y - 20, 0xffffff, true);
+  darbeSesi(200, false); setTimeout(() => darbeSesi(120, true), 40);
+  sarsinti = Math.max(sarsinti, buyuk ? .5 : .3); titret([100, 30, 60]);
+}
 function efektGuncelle(dt) {
   for (const e of efektler) {
     e.omur -= dt;
@@ -309,6 +342,7 @@ function efektGuncelle(dt) {
       e.m.material.opacity = Math.max(0, e.omur * (e.tur === "toz" ? 1 : 3));
       if (e.tur === "toz") e.m.scale.multiplyScalar(1 + dt * 1.5);
     }
+    if (e.tur === "saak") { const g = 1 - e.omur / e.maks, k = g < .12 ? .6 + g / .12 * .5 : 1.1 - Math.min(.1, (g - .12)); e.m.scale.copy(e.s0).multiplyScalar(k); e.m.material.opacity = Math.min(1, e.omur * 2.5); }
     if (e.tur === "halka") { e.m.scale.multiplyScalar(1 + dt * 5.5); e.m.material.opacity = Math.max(0, e.omur * 1.7); }
     if (e.omur <= 0) sahne.remove(e.m);
   }
@@ -541,7 +575,7 @@ let zamanOlcek = 1, yavasSure = 0, sarsinti = 0, koOdak = null, komboSure = 0;
 let fatal = null;
 const FATAL_AD = {
   ozgur: "LAF YAĞMURU", onat: "KÜLE DÖNDÜN", ozcan: "ÖLÜM RAPORU", koca: "SONSUZ REELS",
-  talat: "DEDİKODU SELİ", yagmur: "TAŞ BAKIŞ", cagatay: "REZONANS", ediz: "HESAP GELDİ", ezgi: "YANLIŞ SİPARİŞ",
+  talat: "DEDİKODU SELİ", yagmur: "TAŞ BAKIŞ", cagatay: "REZONANS", ozan: "KÜRT TOKADI", ediz: "HESAP GELDİ", ezgi: "YANLIŞ SİPARİŞ",
 };
 const FATAL_YAZI = {
   ozgur: ["#@%!", "EZİK", "OTUR", "YİĞENİM", "LAN", "BOŞ"], talat: ["ZEYNEP DEDİ Kİ", "DUYDUN MU", "ESKİN", "OHA", "VALLA"],
@@ -772,6 +806,50 @@ function fatalGuncelle(dt) {
       });
       break;
     }
+    case "ozan": {                               // KÜRT TOKADI: el kızarıp yüklenir, tek tokat, kurban fırıl fırıl camlara yapışır
+      if (t < 1.3) {                             // yükleme: elde büyüyen kızıl parıltı, kurban titreyerek bekler
+        const g = t / 1.3;
+        her(.07, () => isikParca(elX + (Math.random() - .5) * .5, 1.35 + (Math.random() - .5) * .5, 0xff3a2a, .18, -(Math.random() - .5) * 1.5 + (elX - kx) * 0, (Math.random() - .5) * 1.5, .3));
+        if (!F.yuk) F.yuk = isikParca(elX, 1.35, 0xff5030, .3, 0, 0, 99, { solgun: 0 });
+        F.yuk.scale.setScalar(.3 + g * 1.1);
+        K.x = (Math.random() - .5) * .03 * g; sarsinti = Math.max(sarsinti, g * .05);
+        her(.13, (n) => bip(180 + n * 40, .08, "sawtooth", .05));
+      }
+      bir("tokat", 1.3, () => {
+        if (F.yuk) { const n = F.obj.find((n) => n.o === F.yuk); if (n) n.omur = 0; }
+        tokatEfekti(kx * 100 + 500, 150, true);
+        isikParca(kx, 1.3, 0xffffff, 6, 0, 0, .18);
+        zamanOlcek = .25; yavasSure = .5;
+        F.ucus = 0;
+      });
+      if (F.ucus !== undefined && !F.carpti) {   // fırıl fırıl dönerek arka plandaki cama doğru uçar
+        F.ucus += dt; const u = Math.min(1, F.ucus / 1.1);
+        K.ry = (K.ry || 0) + dt * 38; K.x = F.yon * u * 1.6; K.z = -u * 3.9; K.y = Math.sin(u * Math.PI) * .9 + u * .25;
+        her(.04, () => isikParca(kx + K.x, 1 + K.y, 0xffe0a0, .22, 0, 0, .35));
+        if (u >= 1) {
+          F.carpti = true; K.ry = 0; K.rz = 0; sarsinti = .3; patlamaSesi(); titret([80]);
+          const c = document.createElement("canvas"); c.width = c.height = 256;
+          const g = c.getContext("2d"); g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = 4;
+          for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2 + Math.random() * .3; let x = 128, y = 128; g.beginPath(); g.moveTo(x, y);
+            for (let k = 0; k < 5; k++) { x += Math.cos(a + (Math.random() - .5) * .6) * 26; y += Math.sin(a + (Math.random() - .5) * .6) * 26; g.lineTo(x, y); } g.stroke(); }
+          for (let r = 30; r < 110; r += 36) { g.beginPath(); g.arc(128, 128, r, 0, Math.PI * 2); g.globalAlpha = .5; g.stroke(); g.globalAlpha = 1; }
+          const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+          const cat = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false }));
+          cat.position.set(kx + K.x, 1.15, -4.2); cat.scale.set(2.4, 2.4, 1); sahne.add(cat); fatalEkle(cat, 99);
+          for (let i = 0; i < 26; i++) parca(kx + K.x + (Math.random() - .5) * .6, 1.15, 0xcfeaff, .06 + Math.random() * .06,
+            (Math.random() - .5) * 3, Math.random() * 2, 2, "serit");
+          F.kayma = 0;
+        }
+      }
+      if (F.kayma !== undefined) {               // camdan yavaşça aşağı kayar, iz bırakır
+        F.kayma += dt; K.rz = Math.sin(F.kayma * 2) * .08;
+        K.y = Math.max(-.2, K.y - dt * (.25 + F.kayma * .6));
+        if (!F.iz) { F.iz = true;
+          const el = new THREE.Sprite(new THREE.SpriteMaterial({ map: elIziDoku(), transparent: true, depthWrite: false }));
+          el.position.set(kx + K.x + F.yon * .9, 1.7, -4.15); el.scale.set(1.1, 1.1, 1); el.material.rotation = -.2 * F.yon; sahne.add(el); fatalEkle(el, 99); }
+      }
+      break;
+    }
     case "cagatay": default: {                   // REZONANS: jöle gibi titrer, göğe fırlar, yıldız olup parlar
       if (t < 2.4) {
         her(.28, () => { halka(kx * 100 + 500, 0x9af0ff); darbeSesi(30 + t * 15, false); });
@@ -827,6 +905,7 @@ function olaylariIsle(ol) {
       if (mod !== "ag" || e.i === benim) titret(e.agir ? 70 : 30);
       else titret(15);
     }
+    if (e.tur === "tokat") tokatEfekti(e.x, e.y, false);
     if (e.tur === "blok") { kivilcim(e.x, e.y, 0x7ab8ff, false); darbeSesi(20, true); sarsinti = Math.max(sarsinti, .03); }
     if (e.tur === "bos") bip(220, .08, "triangle", .08);
     if (e.tur === "zincir") bip(700 + (e.s === "bitis" ? 300 : 0), .05, "square", .05);

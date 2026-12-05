@@ -19,6 +19,7 @@
 !/modeller/talat.glb
 !/modeller/yagmur.glb
 !/modeller/cagatay.glb
+!/modeller/ozan.glb
 !/kaynak/
 /kaynak/*
 !/kaynak/ozgur_portre.jpg
@@ -28,6 +29,7 @@
 !/kaynak/talat_portre.jpg
 !/kaynak/yagmur_portre.jpg
 !/kaynak/cagatay_portre.jpg
+!/kaynak/ozan_portre.jpg
 !/.nojekyll
 !/manifest.webmanifest
 !/sw.js
