@@ -72,6 +72,20 @@ const KLIP_TABLO = {
   ozel: ["ozel", false, 1.8, 3.8], zafer: ["victory_celebration", true],
   sersem: ["hit_to_head", "dondur", 0.45, 0.55], fatal: ["ozel", false, 1.4, 3.8], fatalKurban: ["hit_to_head", "dondur", 0.45, 0.55],
 };
+// karaktere özel klipler: genel tablonun üstüne yazılır (aynı biçim). Kırpma aralıkları klip ölçülerek ayarlandı.
+const KLIP_KARAKTER = {
+  ozgur:   { ozel: ["complain_01", false, 0.8, 1.9], zafer: ["fold_arms", true] },
+  onat:    { ozel: ["pitch_baseball", false, 1.3, 2.3], zafer: ["cheer", true] },
+  ozcan:   { zafer: ["bow", true] },
+  koca:    { ozel: ["heart_pose", false, 0.7, 2.0], zafer: ["laugh_01", true], dur: ["standing_relax", true] },
+  talat:   { ozel: ["make_a_call_02", false, 3.6, 5.4], zafer: ["wave_goodbye_02", true] },
+  yagmur:  { ozel: ["angry_01", false, 1.9, 3.0], zafer: ["bow", true], dur: ["fold_arms", true] },
+  cagatay: { ozel: ["shovel", false, 3.2, 4.3], zafer: ["dance_03", true] },
+  ozan:    { ozel: ["slash", false, 1.4, 2.6], zafer: ["swagger", true] },
+};
+// herkes için ortak: raunt başı ısınma, süre bitince kaybedenin yenilgisi
+Object.assign(KLIP_TABLO, { giris: ["warm_up", false, 0.2, 1.9], yenik: ["defeat_02", false, 1.2, 3.4] });
+const KLIP_K = {};        // kim -> durum -> AnimationClip
 // çömelerek yapılan hareketlerde gövde alçalır (klip ayakta kaydedildi)
 const ALCAK = { altYumruk: 0.32, altTekme: 0.28, altBlok: 0.32 };
 const KLIP = {};          // durum -> AnimationClip
@@ -97,7 +111,7 @@ async function modelleriYukle() {
     try { KAYNAK[id] = (await yukle.loadAsync(k.model)).scene; }
     catch (e) { console.warn("model yok, seçimde gösterilmeyecek:", id); }
   }));
-  const adlar = [...new Set(Object.values(KLIP_TABLO).map((v) => v[0]))];
+  const adlar = [...new Set([...Object.values(KLIP_TABLO), ...Object.values(KLIP_KARAKTER).flatMap(Object.values)].map((v) => v[0]))];
   const ham = {};
   await Promise.all(adlar.map(async (ad) => {
     try {
@@ -115,6 +129,13 @@ async function modelleriYukle() {
       c.name = ad; ham[ad] = c;
     } catch (e) { /* klip yoksa koddan poz kullanılır */ }
   }));
+  for (const [kim, tablo] of Object.entries(KLIP_KARAKTER)) {
+    KLIP_K[kim] = {};
+    for (const [durum, [ad, , t0, t1]] of Object.entries(tablo)) {
+      if (!ham[ad]) continue;
+      KLIP_K[kim][durum] = t0 !== undefined ? kirp(ham[ad], t0, Math.min(t1, ham[ad].duration), durum) : ham[ad];
+    }
+  }
   for (const [durum, [ad, , t0, t1]] of Object.entries(KLIP_TABLO)) {
     if (!ham[ad]) continue;
     KLIP[durum] = t0 !== undefined ? kirp(ham[ad], t0, Math.min(t1, ham[ad].duration), durum) : ham[ad];
@@ -154,7 +175,8 @@ class Gorsel {
       // klipler Özgür'ün kalça yüksekliğiyle kaydedildi: kalça konumunu bu karakterin kendi boyuna ölçekle
       let kalca = null; m.traverse((o) => { if (o.isBone && /hips/i.test(o.name) && !kalca) kalca = o; });
       const ref = KLIP.dur && KLIP.dur.tracks.find((t) => /hips/i.test(t.name) && t.name.endsWith(".position"));
-      for (const [ad, c0] of Object.entries(KLIP)) {
+      this.tablo = Object.assign({}, KLIP_TABLO, KLIP_KARAKTER[id] || {});
+      for (const [ad, c0] of Object.entries(Object.assign({}, KLIP, KLIP_K[id] || {}))) {
         let c = c0;
         if (kalca && ref) {
           const k = kalca.position.y / ref.values[1];
@@ -167,14 +189,17 @@ class Gorsel {
         this.eylem[ad] = this.mixer.clipAction(c);
       }
       this.simdiki = null; this.sonDurum = null;
+      this.giris = 1.6;      // ilk raunt: maç açılırken ısınma (sonraki rauntlar raundBasla olayıyla)
     }
   }
   klipOynat(f) {
-    let ad = this.eylem[f.durum] ? f.durum : "dur";
-    const dongu = (KLIP_TABLO[ad] || [])[1];
+    // raunt başında (ilk ~1.3 sn, kımıldamadan) ısınma hareketi
+    const durum = f.durum === "dur" && this.giris > 0 && this.eylem.giris ? "giris" : f.durum;
+    let ad = this.eylem[durum] ? durum : "dur";
+    const dongu = (this.tablo[ad] || [])[1];
     const a = this.eylem[ad];
     if (!a) return;
-    if (f.durum !== this.sonDurum || (dongu === false && f.kare === 1 && a.time > 0.05)) {
+    if (durum !== this.sonDurum || (dongu === false && f.kare === 1 && a.time > 0.05 && durum !== "giris")) {
       a.reset();
       a.setLoop(dongu === true ? THREE.LoopRepeat : THREE.LoopOnce, Infinity); a.clampWhenFinished = dongu !== true;
       // saldırı klibini oyun mantığındaki süreye sığdır
@@ -184,7 +209,7 @@ class Gorsel {
       if (f.durum === "geri") a.timeScale = -1;
       if (dongu === "dondur") a.timeScale = 0;
       if (this.simdiki && this.simdiki !== a) a.crossFadeFrom(this.simdiki, .12, false);
-      a.play(); this.simdiki = a; this.sonDurum = f.durum;
+      a.play(); this.simdiki = a; this.sonDurum = durum;
     }
   }
   guncelle(f, dt) {
@@ -192,6 +217,7 @@ class Gorsel {
     this.kok.position.set(x, y, 0);
     this.kok.rotation.y = f.yon > 0 ? 0 : Math.PI;
     this.golge.position.x = x; this.golge.scale.setScalar(Math.max(.5, 1 - y * .3));
+    if (this.giris > 0) this.giris = f.durum === "dur" ? this.giris - dt : 0;
     if (this.klipli) { this.klipOynat(f); if (!oyun || !oyun.donma) this.mixer.update(dt); }
     else pozUygula(this.isk, f.durum, f.kare, dt, this.ic);
     // alçak hareketler + havaya savrulmada dönme
@@ -924,7 +950,7 @@ function olaylariIsle(ol) {
       }
       if (e.kazanan >= 0 && oyun) konus(oyun.d[e.kazanan].kim, "zafer", 1400);
     }
-    if (e.tur === "raundBasla") { koOdak = null; konus(oyun.d[0].kim, "giris", 300); }
+    if (e.tur === "raundBasla") { koOdak = null; for (const g of gorsel) if (g) g.giris = 1.6; konus(oyun.d[0].kim, "giris", 300); }
     if (e.tur === "bitirFirsat") {
       duyuru("BİTİR ONU!", 5); $("duyuru").classList.add("fatal");
       zamanOlcek = .4; yavasSure = .9; sarsinti = .2; titret([60, 30, 60]);

@@ -184,7 +184,8 @@ function adim(o, i, girdi) {
       if (f.durum !== yeni) durumaGec(f, yeni);
     }
   } else if (o.bitis) {   // raund bitti: kazanan sevinir
-    if (f.can > 0 && f.durum !== "zafer" && yerde) durumaGec(f, "zafer");
+    if (f.can > 0 && yerde && o.kazanan === i && f.durum !== "zafer") durumaGec(f, "zafer");
+    else if (f.can > 0 && yerde && o.kazanan === 1 - i && f.durum !== "yenik") durumaGec(f, "yenik");   // süre bitti, kaybeden ayakta
   } else if (f.durum === "nakavt") {
     // yerde kal
   } else if (f.durum === "darbe") {
@@ -258,7 +259,7 @@ function adim(o, i, girdi) {
 }
 
 function fizik(f) {
-  const sabit = ["ozel", "darbe", "blok", "altBlok", "comel", "nakavt", "zafer", "yere", "firlat", "yumruk", "yumruk2",
+  const sabit = ["ozel", "darbe", "blok", "altBlok", "comel", "nakavt", "zafer", "yenik", "yere", "firlat", "yumruk", "yumruk2",
                  "tekme", "bitis", "altTekme", "altYumruk"];
   const yerde = f.y === YER && f.vy <= 0;
   if (yerde && sabit.includes(f.durum)) f.vx = 0;
