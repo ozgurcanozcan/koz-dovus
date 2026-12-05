@@ -353,33 +353,62 @@ export function ilerle(o, g0, g1) {
 }
 
 // bilgisayar rakip (sadece yerel modda; ağ oyununda kullanılmaz). zorluk: 1 kolay, 2 orta, 3 zor
+// Bilgisayar rakip. Her karede değil, insan gibi aralıklarla karar verir; rakibin her hamlesine bir kez
+// ve tepki gecikmesiyle karşılık verir. zorluk: 1 kolay, 2 normal, 3 zor.
+const YZ = [null,
+  { aralik: 28, gecikme: 18, blok: .10, kacis: .05, kombo: .15, saldiri: .30, ozel: .10, yaklas: .70, geri: .20 },
+  { aralik: 18, gecikme: 11, blok: .30, kacis: .20, kombo: .45, saldiri: .45, ozel: .20, yaklas: .85, geri: .20 },
+  { aralik: 10, gecikme: 6,  blok: .60, kacis: .40, kombo: .80, saldiri: .60, ozel: .35, yaklas: .95, geri: .15 },
+];
 export function yapayZeka(o, i, rastgele, zorluk = 2) {
-  const f = o.d[i], r = o.d[1 - i];
+  const f = o.d[i], r = o.d[1 - i], Z = YZ[zorluk] || YZ[2];
   const ara = Math.abs(r.x - f.x);
   const ileri = r.x > f.x ? TUS.SAG : TUS.SOL, geri = r.x > f.x ? TUS.SOL : TUS.SAG;
-  const tepki = [0, 0.25, 0.5, 0.75][zorluk];
+  const b = o.yz || (o.yz = { kalan: 0, tus: 0, ilk: false, rDurum: "", rKare: 0, tepki: -1, tepkiTus: 0, tepkiSure: 0, fDurum: "", kombo: null });
   if (o.bitirme) {                               // bitiriş fırsatı: yaklaş ve bitir
     if (o.kazanan !== i) return 0;
     if (ara > BITIR.menzil - 40) return ileri;
     return rastgele() < 0.04 ? TUS.OZEL : 0;
   }
-  // savunma: rakip saldırıyorsa blok (alt saldırıya çömelerek)
-  if (SALDIRI.has(r.durum) && ara < 160 && rastgele() < tepki) {
-    return VURUS[r.durum].alt ? (TUS.BLOK | TUS.ASAGI) : TUS.BLOK;
+  // rakibin yeni hamlesi: bir kez karar ver, tepki gecikmesinden sonra uygula
+  const yeniHamle = r.durum !== b.rDurum || r.kare < b.rKare;
+  b.rDurum = r.durum; b.rKare = r.kare;
+  if (yeniHamle) {
+    if (SALDIRI.has(r.durum) && ara < 170 && rastgele() < Z.blok) {
+      b.tepki = Z.gecikme; b.tepkiTus = VURUS[r.durum].alt ? (TUS.BLOK | TUS.ASAGI) : TUS.BLOK; b.tepkiSure = 22;
+    } else if (r.durum === "ozel" && rastgele() < Z.kacis) {
+      b.tepki = Z.gecikme; b.tepkiTus = TUS.YUKARI | geri; b.tepkiSure = 4;
+    }
   }
-  if (r.durum === "ozel" && rastgele() < tepki) return TUS.YUKARI;
-  // kombo devamı
-  if (SALDIRI.has(f.durum) && f.vurdu && rastgele() < 0.3 + zorluk * 0.2) return rastgele() < 0.5 ? TUS.YUMRUK : TUS.TEKME;
+  if (b.tepki > 0) b.tepki--;
+  else if (b.tepki === 0) {
+    if (b.tepkiSure-- > 0 && (SALDIRI.has(r.durum) || r.durum === "ozel")) return b.tepkiTus;
+    b.tepki = -1;
+  }
+  // kombo devamı: vuruş değince bir kez karar verir
+  if (f.durum !== b.fDurum) { b.fDurum = f.durum; b.kombo = null; }
+  if (SALDIRI.has(f.durum)) {
+    if (f.vurdu && b.kombo === null) b.kombo = rastgele() < Z.kombo ? (rastgele() < 0.6 ? TUS.YUMRUK : TUS.TEKME) : 0;
+    return b.kombo || 0;
+  }
+  // aralıklı karar: saldırı tuşu yalnız ilk karede basılır, hareket karar boyunca sürer
+  if (b.kalan > 0) {
+    b.kalan--;
+    if (b.ilk) { b.ilk = false; return b.tus; }
+    return b.tus & (TUS.SOL | TUS.SAG | TUS.ASAGI | TUS.BLOK);
+  }
+  b.kalan = Math.floor(Z.aralik * (0.6 + rastgele() * 0.8)); b.ilk = true;
   const yakinOzel = KARAKTER[f.kim].ozel.tur !== "tokat" || ara < KARAKTER[f.kim].ozel.menzil - 10;
-  if (f.enerji >= 50 && yakinOzel && rastgele() < 0.01 * zorluk) return TUS.OZEL;
-  // rakip yerde/sersemse saldır
-  if (["darbe", "yere"].includes(r.durum) && ara < 140) return rastgele() < 0.5 ? TUS.YUMRUK : TUS.TEKME;
-  if (ara > 120) return rastgele() < 0.92 ? ileri : (TUS.YUKARI | ileri);
   const z = rastgele();
-  if (z < 0.04 * zorluk) return TUS.YUMRUK;
-  if (z < 0.065 * zorluk) return TUS.TEKME;
-  if (z < 0.08 * zorluk) return TUS.ASAGI | TUS.TEKME;
-  if (z < 0.09 * zorluk && ara < 85) return TUS.YUMRUK | TUS.TEKME;
-  if (z < 0.1 * zorluk + 0.02) return geri;
-  return 0;
+  if (f.enerji >= 50 && yakinOzel && z < Z.ozel) b.tus = TUS.OZEL;
+  else if (["darbe", "yere", "sersem"].includes(r.durum) && ara < 140) b.tus = z < Z.saldiri + .2 ? TUS.YUMRUK : 0;
+  else if (ara > 120) b.tus = z < Z.yaklas ? ileri : (z < Z.yaklas + .05 ? (TUS.YUKARI | ileri) : 0);
+  else if (z < Z.saldiri) {
+    const k = rastgele();
+    b.tus = k < .5 ? TUS.YUMRUK : k < .75 ? TUS.TEKME : k < .9 ? (TUS.ASAGI | TUS.TEKME) : (ara < 85 ? (TUS.YUMRUK | TUS.TEKME) : TUS.YUMRUK);
+  }
+  else if (z < Z.saldiri + Z.geri) b.tus = geri;
+  else b.tus = rastgele() < .5 ? ileri : 0;
+  b.ilk = false;
+  return b.tus;
 }

@@ -46,6 +46,10 @@
   }
   #e-ana { overflow-y:auto; justify-content:safe center; }
   #e-sec { justify-content:flex-start; overflow-y:auto; padding-top:max(14px, env(safe-area-inset-top)); }
+  .zorluk { display:none; gap:6px; align-items:center; font-size:14px; }
+  .zorluk.acik { display:flex; }
+  .zorluk button { font:inherit; font-size:14px; padding:5px 14px; border-radius:20px; border:2px solid #fff3; background:#0006; color:#fff; }
+  .zorluk button.secili { background:var(--sari); color:#120d12; border-color:var(--sari); font-weight:800; }
   .secim { display:grid; grid-template-columns:repeat(5, minmax(0, 120px)); gap:10px; justify-content:center; }
   .kart { padding:6px; border-radius:12px; border:3px solid #fff2; background:#1d151d; cursor:pointer; }
   .kart img { width:100%; height:clamp(56px, 16vh, 110px); object-fit:cover; object-position:center 22%; border-radius:8px; }
@@ -181,6 +185,9 @@
 
 <div class="ekran" id="e-sec">
   <div style="font-size:26px;font-weight:800">Karakterini seç</div>
+  <div class="zorluk" id="zorluk-sec">
+    <span>Rakip:</span><button data-z="1">Kolay</button><button data-z="2">Normal</button><button data-z="3">Zor</button>
+  </div>
   <div class="secim" id="secim"></div>
   <div class="not" id="sec-durum"></div>
 </div>

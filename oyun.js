@@ -44,7 +44,7 @@ addEventListener("resize", boyutla); boyutla();
 
 // iOS Safari user-scalable=no'yu yok sayıyor: hızlı dokunmalarda çift dokunma / kıstırma yakınlaştırması oyunu büyütüyordu
 {
-  const menuOgesi = (e) => e.target.closest && e.target.closest("input, button.b, .kart, a");
+  const menuOgesi = (e) => e.target.closest && e.target.closest("input, button.b, .kart, a, #zorluk-sec button");
   const kaydirma = (e) => e.target.closest && e.target.closest("#e-sec");
   const engel = { passive: false };
   document.addEventListener("touchstart", (e) => { if (e.touches.length > 1 || !menuOgesi(e)) e.preventDefault(); }, engel);
@@ -476,7 +476,17 @@ function secimEkrani() {
     kap.appendChild(d);
   }
   $("sec-durum").textContent = mod === "cpu" ? "Rakip rastgele seçilecek." : "Rakibin seçmesi bekleniyor…";
+  $("zorluk-sec").classList.toggle("acik", mod === "cpu");
+  zorlukBoya();
 }
+// bilgisayar rakibin zorluğu (tarayıcıda hatırlanır; ?zorluk=1-3 ile de verilebilir)
+let zorluk = 2;
+try { zorluk = +(localStorage.getItem("koz-zorluk") || 2) || 2; } catch (e) {}
+function zorlukBoya() { for (const b of document.querySelectorAll("#zorluk-sec button")) b.classList.toggle("secili", +b.dataset.z === zorluk); }
+for (const b of document.querySelectorAll("#zorluk-sec button")) b.onclick = () => {
+  zorluk = +b.dataset.z; zorlukBoya();
+  try { localStorage.setItem("koz-zorluk", zorluk); } catch (e) {}
+};
 function kartlariBoya() {
   for (const d of document.querySelectorAll(".kart")) {
     d.classList.toggle("sec", d.dataset.id === secilen[benim]);
@@ -587,7 +597,7 @@ function birKare() {
     ilerle(oyun, g[0], g[1]);
     yerelGirdi.delete(kare - 30); ag.uzak.delete(kare - 30);
   } else {
-    ilerle(oyun, girdiOku(), PARAM.get("cpu") === "0" ? 0 : yapayZeka(oyun, 1, rastgele, +(PARAM.get("zorluk") || 2)));
+    ilerle(oyun, girdiOku(), PARAM.get("cpu") === "0" ? 0 : yapayZeka(oyun, 1, rastgele, +(PARAM.get("zorluk") || zorluk)));
   }
   kare++;
   olaylariIsle(oyun.olaylar);
